@@ -1,0 +1,6 @@
+# Personal data: never commit backups or exports
+job-tracker-backup*.json
+job-applications*.csv
+Old versions/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; font-src 'self' file:; img-src data:; connect-src 'none'; form-action 'none'">
+<title>Job tracker</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header><b>Job tracker</b>
+<nav aria-label="Views"><button type="button" data-view="board" aria-current="page">Board</button><button type="button" data-view="list">List</button><button type="button" data-view="insights">Insights</button></nav>
+<label class="sr" for="sem">Semester</label><select id="sem"><option value="all">All semesters</option></select>
+<button type="button" id="colbtn" aria-expanded="false" aria-controls="colmenu" hidden>Columns</button>
+<button type="button" id="backup">Back up</button><button type="button" class="b add" id="add" disabled>Add application</button></header>
+<dialog id="bdlg" aria-labelledby="bh"><h1 id="bh" style="margin-bottom:8px">Backups</h1>
+<p class="soft">Your jobs are saved in this browser on this computer. Clearing your browser data would erase them, so keep a backup file as well.</p>
+<div id="autobox"><h2 class="bs">Automatic backup</h2><p class="soft" id="autop"></p><div class="row" style="margin-top:10px"><button type="button" class="b main" id="autoon"></button><button type="button" class="b" id="autooff">Turn off</button></div></div>
+<h2 class="bs">Backup by hand</h2><div class="row"><button type="button" class="b" id="bsave">Save a backup file</button><button type="button" class="b" id="bload">Load a backup file</button></div><input type="file" id="bfile" accept=".json,application/json" hidden>
+<p class="soft" style="margin-top:10px;font-size:14px">Loading a backup replaces what is in the app now.</p>
+<div class="row" style="margin-top:22px"><button type="button" class="b" id="bclose">Close</button><button type="button" class="t" id="bempty" style="margin-left:auto">Start empty</button></div></dialog>
+<div id="colmenu" role="group" aria-label="Columns to show" hidden></div>
+<p id="state" role="status">Loading your applications…</p>
+
+<div id="shell" hidden>
+<main>
+<section id="v-list" aria-label="List">
+<div class="tools"><label class="sr" for="q">Search company, role or notes</label><input id="q" class="field" type="search" placeholder="Search company, role or notes">
+<label class="sr" for="sort">Sort by</label><select id="sort" class="field"><option value="last">Latest update</option><option value="applied">Date applied</option><option value="phase">Furthest phase</option><option value="co">Company A to Z</option></select>
+<div class="seg" role="group" aria-label="How the phase filter works"><button type="button" data-mode="now" aria-pressed="true">In now</button><button type="button" data-mode="ever" aria-pressed="false">Ever reached</button></div></div>
+<div id="filters" role="group" aria-label="Filter by phase"></div>
+<div class="wrap"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table><p id="none" class="none" hidden></p></div>
+<div class="foot"><span id="count"></span><button type="button" class="b" id="more" hidden>Show more</button><button type="button" class="b" id="quiet">Close quiet applications</button><button type="button" class="b" id="csv" hidden>Export CSV</button></div>
+</section>
+
+<section id="v-board" aria-label="Board" hidden><div class="btools"><label class="sr" for="bq">Search company, role or notes</label><input id="bq" class="field" type="search" placeholder="Search company, role or notes"><span id="bfound" class="soft" role="status"></span></div><div class="scroll"><div id="cols"></div></div></section>
+
+<section id="v-insights" aria-label="Insights" hidden>
+<div class="panel"><h1 id="flowh"></h1><p class="soft">Thicker bands mean more applications. Drag any block to move it.</p><div class="scroll" id="flow"></div><button type="button" class="b" id="flowreset" style="margin-top:14px" hidden>Reset layout</button></div>
+<div class="panel"><h2>Applications sent each week</h2><p class="soft" id="weekp"></p><div class="scroll"><div id="weeks"></div></div>
+<div class="key"><span><i style="background:#2F55B8"></i>In progress or accepted</span><span><i style="background:#B4500F"></i>Rejected</span><span><i style="background:#5F6B7C"></i>No response</span><span><i style="background:#9FB4D6"></i>No reply yet</span></div></div>
+<div class="panel"><h2>What gets you further</h2><p class="soft">Share of applications that reached an assessment, screening, interview or offer. Small groups can swing a lot.</p>
+<div class="seg" role="group" aria-label="Compare by" style="width:fit-content;margin-bottom:20px"><button type="button" data-by="cat" aria-pressed="true">Role type</button><button type="button" data-by="loc" aria-pressed="false">Location</button><button type="button" data-by="co" aria-pressed="false">Company</button></div>
+<div id="cats"></div><p id="catp" class="soft" style="margin-top:16px;font-size:13px"></p>
+<div class="key"><span><i style="background:#2F55B8"></i>Got further</span><span><i style="background:#B4500F"></i>Rejected after applying</span><span><i style="background:var(--track)"></i>No reply</span></div></div>
+</section>
+</main>
+
+<aside id="side" role="dialog" aria-modal="true" aria-label="Application details" tabindex="-1" hidden>
+<div id="info"></div>
+<div class="nt"><h2><label for="note">Notes</label></h2>
+<textarea id="note" class="field" rows="6" placeholder="Add a note about this job"></textarea><p id="noted" class="soft" role="status"></p>
+<div class="row" style="justify-content:space-between"><button type="button" class="b" id="edit">Edit details</button><button type="button" class="t" id="del">Delete application</button></div>
+</div></aside>
+</div>
+<div id="scrim"></div>
+
+<dialog id="dlg" aria-labelledby="dh"><h1 id="dh">Add application</h1>
+<form id="form" autocomplete="off">
+<div><label for="f-co">Company</label><input id="f-co" class="field" required maxlength="200"></div>
+<div><label for="f-role">Role</label><input id="f-role" class="field" required maxlength="300"></div>
+<p id="dupe" class="note" role="status" hidden></p>
+<div class="two"><div><label for="f-loc">Location</label><input id="f-loc" class="field" maxlength="200"></div>
+<div><label for="f-type">Job type</label><select id="f-type" class="field"><option>Internship</option><option>Full time</option><option>Part time</option><option>Contract</option></select></div></div>
+<div class="two"><div><label for="f-pay">Pay</label><input id="f-pay" class="field" maxlength="100"></div>
+<div><label for="f-due">Application deadline</label><input id="f-due" class="field" type="date"></div></div>
+<div class="two"><div><label for="f-sem">Semester</label><select id="f-sem" class="field"></select></div><div><label for="f-cat">Role type</label><select id="f-cat" class="field"></select></div></div>
+<div><label for="f-url">Link to posting</label><input id="f-url" class="field" type="url" placeholder="https://"></div>
+<div id="newonly" style="display:grid;gap:16px">
+<fieldset><legend>Phase now</legend><div class="radios" id="radios"></div></fieldset>
+<div class="two"><div><label for="f-date" id="datel">Date it reached this phase</label><input id="f-date" class="field" type="date"></div>
+<div id="apbox" hidden><label for="f-ap">Date you applied</label><input id="f-ap" class="field" type="date"></div></div>
+<div><label for="f-note">Notes</label><textarea id="f-note" class="field" rows="4"></textarea></div>
+</div>
+<div class="row"><button class="b main" id="save">Add application</button><button type="button" class="b" id="cancel">Cancel</button></div>
+</form></dialog>
+<dialog id="semdlg" aria-labelledby="sh" style="width:min(420px,calc(100vw - 24px))"><h1 id="sh">Add a semester</h1>
+<form id="semform" autocomplete="off">
+<div class="two" style="grid-template-columns:1fr 1fr"><div><label for="s-term">Term</label><select id="s-term" class="field"><option value="0">Spring</option><option value="1">Summer</option><option value="2">Fall</option></select></div>
+<div><label for="s-year">Year</label><input id="s-year" class="field" type="number" min="2000" max="2100" step="1" required></div></div>
+<div class="row"><button class="b main">Add semester</button><button type="button" class="b" id="semcancel">Cancel</button></div>
+<div id="addedbox" hidden><p style="margin:8px 0;font-weight:600">Added semesters with no applications</p><ul id="added"></ul></div>
+</form></dialog>
+<dialog id="qdlg" aria-labelledby="qh"><h1 id="qh" style="margin-bottom:8px">Close quiet applications</h1>
+<p class="soft" style="margin-bottom:16px">Marks jobs you never heard back from as No response, using today's date. They stay in your history, and you can still move one on if the company replies.</p>
+<label for="q-days" style="display:block;margin-bottom:6px;font-weight:600">Applied more than</label><select id="q-days" class="field"><option value="30">30 days ago</option><option value="60">60 days ago</option><option value="90" selected>90 days ago</option><option value="120">120 days ago</option></select>
+<label id="q-allbox" style="display:flex;align-items:center;gap:12px;min-height:48px;padding:0 4px;font-weight:600"><input type="checkbox" id="q-all"><span id="q-n"></span></label>
+<div id="q-list"></div>
+<div class="row" style="margin-top:18px"><button type="button" class="b main" id="q-go">Mark as No response</button><button type="button" class="b" id="q-cancel">Cancel</button></div></dialog>
+<div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
+
+<script src="sample-data.js"></script>
+<script src="storage.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
